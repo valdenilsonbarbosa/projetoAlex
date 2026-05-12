@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Pegasus - Sistema de Folha de Pagamento</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1e466e;
+            --primary-dark: #0f2d4a;
+            --secondary: #2980b9;
+            --success: #1f8a4c;
+            --success-dark: #156b3a;
+            --danger: #c0392b;
+            --danger-dark: #a93226;
+            --warning: #f39c12;
+            --light: #f0f4f8;
+            --border: #ccd7e4;
+            --text: #2c3e50;
+            --text-light: #5d7a9a;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #eef2f5 0%, #e2e8f0 100%);
+            color: var(--text);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 30px 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            font-size: 0.95rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 32px 40px;
+        }
+
+        .two-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 900px) {
+            .two-columns {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .section {
+            margin-bottom: 32px;
+            background: white;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            transition: box-shadow 0.3s;
+        }
+
+        .section:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .section-title {
+            background: linear-gradient(135deg, var(--secondary) 0%, #1e5a7a 100%);
+            color: white;
+            padding: 12px 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .section-body {
+            padding: 20px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .form-group input, .form-group select {
+            padding: 10px 14px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+            font-family: inherit;
+            background-color: white;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: var(--secondary);
+            box-shadow: 0 0 0 3px rgba(41, 128, 185, 0.1);
+        }
+
+        .form-group input:not([readonly]), .form-group select {
+            background-color: white;
+        }
+
+        .info-card {
+            background: var(--light);
+            border-radius: 12px;
+            padding: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .financial-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+        }
+
+        .financial-item {
+            background: var(--light);
+            padding: 12px;
+            border-radius: 12px;
+        }
+
+        .financial-item label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-light);
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .financial-item input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            background-color: white;
+        }
+
+        .employee-list {
+            background: var(--light);
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .employee-list h3 {
+            color: var(--primary);
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .employee-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .employee-table th,
+        .employee-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .employee-table th {
+            background: var(--primary);
+            color: white;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+
+        .employee-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .btn-delete {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.75rem;
+        }
+
+        .btn-delete:hover {
+            background: var(--danger-dark);
+        }
+
+        .summary-card {
+            background: linear-gradient(135deg, var(--success) 0%, var(--success-dark) 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 16px;
+            margin-top: 20px;
+        }
+
+        .summary-card h3 {
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .summary-item.total {
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-bottom: none;
+            margin-top: 10px;
+            padding-top: 15px;
+            border-top: 2px solid white;
+        }
+
+        .btn-container {
+            text-align: center;
+            margin-top: 40px;
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-generate, .btn-add {
+            padding: 14px 32px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-generate {
+            background: linear-gradient(135deg, var(--success) 0%, var(--success-dark) 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(31, 138, 76, 0.3);
+        }
+
+        .btn-add {
+            background: linear-gradient(135deg, var(--secondary) 0%, #1e5a7a 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(41, 128, 185, 0.3);
+        }
+
+        .btn-generate:hover, .btn-add:hover {
+            transform: translateY(-2px);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+        }
+
+        .modal-content button {
+            margin: 10px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .btn-view {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .btn-download {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-close {
+            background: var(--danger);
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            .content {
+                padding: 20px;
+            }
+            .header h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🪪 PEGASUS · FOLHA DE PAGAMENTO</h1>
+            <p>Sistema profissional de gestão e cálculo de remuneração</p>
+        </div>
+
+        <div class="content">
+            <div class="two-columns">
+                <!-- Coluna Esquerda - Cadastro -->
+                <div>
+                    <!-- Empresa -->
+                    <div class="section">
+                        <div class="section-title">🏢 DADOS DA EMPRESA</div>
+                        <div class="section-body">
+                            <div class="grid">
+                                <div class="form-group">
+                                    <label>Nome da Empresa</label>
+                                    <input type="text" id="empresa_nome" placeholder="Razão Social">
+                                </div>
+                                <div class="form-group">
+                                    <label>CNPJ</label>
+                                    <input type="text" id="empresa_cnpj" placeholder="00.000.000/0000-00">
+                                </div>
+                                <div class="form-group">
+                                    <label>Mês de Referência</label>
+                                    <input type="month" id="mes_referencia">
+                                </div>
+                                <div class="form-group">
+                                    <label>Responsável pelas Informações</label>
+                                    <input type="text" id="responsavel_info" placeholder="Nome do responsável">
+                                </div>
+                                <div class="form-group">
+                                    <label>Cargo do Responsável</label>
+                                    <input type="text" id="cargo_responsavel" placeholder="Ex: Diretor, Gerente, RH">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Funcionário -->
+                    <div class="section">
+                        <div class="section-title">👤 DADOS DO FUNCIONÁRIO</div>
+                        <div class="section-body">
+                            <div class="grid">
+                                <div class="form-group">
+                                    <label>Nome Completo</label>
+                                    <input type="text" id="emp_nome" placeholder="Nome completo">
+                                </div>
+                                <div class="form-group">
+                                    <label>Matrícula</label>
+                                    <input type="text" id="emp_matricula" placeholder="Nº matrícula">
+                                </div>
+                                <div class="form-group">
+                                    <label>CPF</label>
+                                    <input type="text" id="emp_cpf" placeholder="000.000.000-00">
+                                </div>
+                                <div class="form-group">
+                                    <label>Setor</label>
+                                    <input type="text" id="emp_setor" placeholder="Ex: Operações">
+                                </div>
+                                <div class="form-group">
+                                    <label>Cargo</label>
+                                    <input type="text" id="emp_cargo" placeholder="Cargo atual">
+                                </div>
+                                <div class="form-group">
+                                    <label>Data de Admissão</label>
+                                    <input type="text" id="emp_admissao" placeholder="dd/mm/aaaa" onblur="formatarData(this)">
+                                </div>
+                                <div class="form-group">
+                                    <label>Data de Nascimento</label>
+                                    <input type="text" id="emp_nascimento" placeholder="dd/mm/aaaa" onblur="formatarData(this)">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dados Bancários (abaixo dos dados do funcionário) -->
+                    <div class="section">
+                        <div class="section-title">🏦 DADOS BANCÁRIOS</div>
+                        <div class="section-body">
+                            <div class="grid">
+                                <div class="form-group">
+                                    <label>Banco</label>
+                                    <input type="text" id="bank_nome" placeholder="Nome do banco">
+                                </div>
+                                <div class="form-group">
+                                    <label>Agência</label>
+                                    <input type="text" id="bank_agencia" placeholder="Número da agência">
+                                </div>
+                                <div class="form-group">
+                                    <label>Número da Conta</label>
+                                    <input type="text" id="bank_conta" placeholder="Número da conta">
+                                </div>
+                                <div class="form-group">
+                                    <label>Tipo de Conta</label>
+                                    <select id="bank_tipo">
+                                        <option value="Corrente">Conta Corrente</option>
+                                        <option value="Poupança">Conta Poupança</option>
+                                        <option value="Salário">Conta Salário</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Operação</label>
+                                    <input type="text" id="bank_operacao" placeholder="Operação (opcional)">
+                                </div>
+                                <div class="form-group">
+                                    <label>DV (Dígito Verificador)</label>
+                                    <input type="text" id="bank_dv" placeholder="Dígito da conta">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dependente -->
+                    <div class="section">
+                        <div class="section-title">👶 DEPENDENTE</div>
+                        <div class="section-body">
+                            <div class="grid">
+                                <div class="form-group">
+                                    <label>Nome do Dependente</label>
+                                    <input type="text" id="dep_nome" placeholder="Nome completo">
+                                </div>
+                                <div class="form-group">
+                                    <label>Idade</label>
+                                    <input type="number" id="dep_idade" placeholder="Idade">
+                                </div>
+                                <div class="form-group">
+                                    <label>Parentesco</label>
+                                    <select id="dep_parentesco">
+                                        <option value="">Selecione o parentesco</option>
+                                        <option value="Filho(a)">Filho(a)</option>
+                                        <option value="Filha">Filha</option>
+                                        <option value="Enteado(a)">Enteado(a)</option>
+                                        <option value="Cônjuge">Cônjuge</option>
+                                        <option value="Companheiro(a)">Companheiro(a)</option>
+                                        <option value="Pai">Pai</option>
+                                        <option value="Mãe">Mãe</option>
+                                        <option value="Irmão(ã)">Irmão(ã)</option>
+                                        <option value="Neto(a)">Neto(a)</option>
+                                        <option value="Bisneto(a)">Bisneto(a)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Proventos -->
+                    <div class="section">
+                        <div class="section-title">📈 PROVENTOS (R$)</div>
+                        <div class="section-body">
+                            <div class="financial-grid">
+                                <div class="financial-item"><label>💰 Salário Base</label><input type="number" class="prov" id="salario_base" value="0" step="0.01"></div>
+                                <div class="financial-item"><label>⏱️ Salário Horista</label><input type="number" class="prov" id="salario_horista" value="0" step="0.01"></div>
+                                <div class="financial-item"><label>⏱️ Hora Extra</label><input type="number" class="prov" id="hora_extra" value="0" step="0.01"></div>
+                                <div class="financial-item"><label>📅 DSR Hora Extra</label><input type="number" class="prov" id="dsr_he" value="0" step="0.01"></div>
+                                <div class="financial-item"><label>⚠️ Insalubridade</label><input type="number" class="prov" id="insalubridade" value="0" step="0.01"></div>
+                                <div class="financial-item"><label>⚡ Periculosidade</label><input type="number" class="prov" id="periculosidade" value="0" step="0.01"></div>
+                                <div class="financial-item"><label>🌙 Adicional Noturno</label><input type="number" class="prov" id="adicional_noturno" value="0" step="0.01"></div>
+                                <div class="financial-item"><label>🎯 Produtividade</label><input type="number" class="prov" id="produtividade" value="0" step="0.01"></div>
+                                <div class="financial-item"><label>📊 Comissão</label><input type="number" class="prov" id="comissao" value="0" step="0.01"></div>
+                                <div class="financial-item"><label>🔄 DSR Horista</label><input type="number" class="prov" id="dsr_horista" value="0" step="0.01"></div>
+                                <div class="financial-item"><label>👨‍👩‍👧 Salário Família</label><input type="number" class="prov" id="salario_familia" value="0" step="0.01"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Descontos -->
+                    <div class="section">
+                        <div class="section-title">🔻 DESCONTOS (R$)</div>
+                        <div class="section-body">
+                            <div class="financial-grid">
+                                <div class="financial-item"><label>🏛️ INSS</label><input type="number" class="desc" id="inss" value="0" step="0.01"></div>
+                                <div class="financial-item"><label>📑 IRRF</label><input type="number" class="desc" id="irrf" value="0" step="0.01"></div>
+                                <div class="financial-item"><label>🚫 Faltas/Atrasos</label><input type="number" class="desc" id="faltas" value="0" step="0.01"></div>
+                                <div class="financial-item"><label>⚖️ Pensão Alimentícia</label><input type="number" class="desc" id="pensao" value="0" step="0.01"></div>
+                                <div class="financial-item"><label>🚍 Vale Transporte</label><input type="number" class="desc" id="vale_transporte" value="0" step="0.01"></div>
+                                <div class="financial-item"><label>🤝 Contribuição Sindical</label><input type="number" class="desc" id="contribuicao_sindical" value="0" step="0.01"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botões de Ação -->
+                    <div class="btn-container">
+                        <button class="btn-add" onclick="adicionarFuncionario()">➕ ADICIONAR FUNCIONÁRIO</button>
+                        <button class="btn-generate" onclick="gerarFolhaCompleta()">📄 GERAR FOLHA COMPLETA</button>
+                    </div>
+                </div>
+
+                <!-- Coluna Direita - Lista e Resumo -->
+                <div>
+                    <div class="section">
+                        <div class="section-title">📋 FUNCIONÁRIOS CADASTRADOS</div>
+                        <div class="section-body">
+                            <div id="employeeListContainer" class="employee-list">
+                                <div id="emptyMessage" style="text-align: center; color: var(--text-light); padding: 40px;">
+                                    Nenhum funcionário cadastrado. Adicione o primeiro funcionário!
+                                </div>
+                                <div id="employeeTableWrapper" style="display: none;">
+                                    <table class="employee-table" id="employeeTable">
+                                        <thead>
+                                            <tr><th>Nome</th><th>Matrícula</th><th>Salário Bruto</th><th>Líquido</th><th>Ações</th></tr>
+                                        </thead>
+                                        <tbody id="employeeTableBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="summary-card" id="summaryCard" style="display: none;">
+                        <h3>📊 RESUMO DA FOLHA</h3>
+                        <div class="summary-item">
+                            <span>Total de Funcionários:</span>
+                            <span id="totalFuncionarios">0</span>
+                        </div>
+                        <div class="summary-item">
+                            <span>Total Salários Brutos:</span>
+                            <span id="totalBrutoGeral">R$ 0,00</span>
+                        </div>
+                        <div class="summary-item">
+                            <span>Total de Descontos:</span>
+                            <span id="totalDescGeral">R$ 0,00</span>
+                        </div>
+                        <div class="summary-item total">
+                            <span>💰 TOTAL LÍQUIDO DA FOLHA:</span>
+                            <span id="totalLiquidoGeral">R$ 0,00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para escolher como abrir o PDF -->
+    <div id="pdfModal" class="modal">
+        <div class="modal-content">
+            <h3>📄 PDF Gerado com Sucesso!</h3>
+            <p>Como deseja visualizar o documento?</p>
+            <button class="btn-view" onclick="abrirPDFNovaGuia()">🔗 Abrir em Nova Guia</button>
+            <button class="btn-download" onclick="baixarPDF()">💾 Baixar PDF</button>
+            <button class="btn-close" onclick="fecharModal()">❌ Fechar</button>
+        </div>
+    </div>
+
+    <script>
+        // Array para armazenar todos os funcionários
+        let funcionarios = [];
+        let pdfBlob = null;
+
+        // Função para formatar data para o padrão brasileiro
+        function formatarData(input) {
+            let valor = input.value.replace(/\D/g, '');
+            if (valor.length >= 8) {
+                valor = valor.substring(0, 2) + '/' + valor.substring(2, 4) + '/' + valor.substring(4, 8);
+                input.value = valor;
+            }
+        }
+
+        // Função para formatar moeda
+        function formatMoney(value) {
+            return value.toLocaleString('pt-BR', { 
+                minimumFractionDigits: 2, 
+                maximumFractionDigits: 2 
+            });
+        }
+
+        // Função para calcular totais de um funcionário
+        function calcularTotaisFuncionario(dados) {
+            let bruto = 0;
+            let desc = 0;
+            
+            const proventos = ['salario_base', 'salario_horista', 'hora_extra', 'dsr_he', 'insalubridade', 
+                              'periculosidade', 'adicional_noturno', 'produtividade', 
+                              'comissao', 'dsr_horista', 'salario_familia'];
+            
+            proventos.forEach(prov => {
+                bruto += parseFloat(dados[prov]) || 0;
+            });
+            
+            const descontos = ['inss', 'irrf', 'faltas', 'pensao', 'vale_transporte', 'contribuicao_sindical'];
+            descontos.forEach(descItem => {
+                desc += parseFloat(dados[descItem]) || 0;
+            });
+            
+            return { bruto, desc, liquido: bruto - desc };
+        }
+
+        // Função para adicionar funcionário
+        function adicionarFuncionario() {
+            const nome = document.getElementById('emp_nome').value.trim();
+            if (!nome) {
+                alert('Por favor, preencha o nome do funcionário!');
+                return;
+            }
+
+            const funcionario = {
+                id: Date.now(),
+                empresa_nome: document.getElementById('empresa_nome').value,
+                empresa_cnpj: document.getElementById('empresa_cnpj').value,
+                mes_referencia: document.getElementById('mes_referencia').value,
+                responsavel: document.getElementById('responsavel_info').value,
+                cargo_responsavel: document.getElementById('cargo_responsavel').value,
+                nome: nome,
+                matricula: document.getElementById('emp_matricula').value,
+                cpf: document.getElementById('emp_cpf').value,
+                setor: document.getElementById('emp_setor').value,
+                cargo: document.getElementById('emp_cargo').value,
+                admissao: document.getElementById('emp_admissao').value,
+                nascimento: document.getElementById('emp_nascimento').value,
+                
+                // Dados bancários
+                banco: document.getElementById('bank_nome').value,
+                agencia: document.getElementById('bank_agencia').value,
+                conta: document.getElementById('bank_conta').value,
+                tipo_conta: document.getElementById('bank_tipo').value,
+                operacao: document.getElementById('bank_operacao').value,
+                dv: document.getElementById('bank_dv').value,
+                
+                // Dependente
+                dep_nome: document.getElementById('dep_nome').value,
+                dep_idade: document.getElementById('dep_idade').value,
+                dep_parentesco: document.getElementById('dep_parentesco').value,
+                
+                // Proventos
+                salario_base: document.getElementById('salario_base').value,
+                salario_horista: document.getElementById('salario_horista').value,
+                hora_extra: document.getElementById('hora_extra').value,
+                dsr_he: document.getElementById('dsr_he').value,
+                insalubridade: document.getElementById('insalubridade').value,
+                periculosidade: document.getElementById('periculosidade').value,
+                adicional_noturno: document.getElementById('adicional_noturno').value,
+                produtividade: document.getElementById('produtividade').value,
+                comissao: document.getElementById('comissao').value,
+                dsr_horista: document.getElementById('dsr_horista').value,
+                salario_familia: document.getElementById('salario_familia').value,
+                
+                // Descontos
+                inss: document.getElementById('inss').value,
+                irrf: document.getElementById('irrf').value,
+                faltas: document.getElementById('faltas').value,
+                pensao: document.getElementById('pensao').value,
+                vale_transporte: document.getElementById('vale_transporte').value,
+                contribuicao_sindical: document.getElementById('contribuicao_sindical').value
+            };
+
+            const totais = calcularTotaisFuncionario(funcionario);
+            funcionario.bruto_total = totais.bruto;
+            funcionario.desc_total = totais.desc;
+            funcionario.liquido_total = totais.liquido;
+
+            funcionarios.push(funcionario);
+            atualizarLista();
+            limparFormulario();
+            alert(`Funcionário ${nome} adicionado com sucesso!`);
+        }
+
+        // Função para limpar formulário
+        function limparFormulario() {
+            document.getElementById('emp_nome').value = '';
+            document.getElementById('emp_matricula').value = '';
+            document.getElementById('emp_cpf').value = '';
+            document.getElementById('emp_setor').value = '';
+            document.getElementById('emp_cargo').value = '';
+            document.getElementById('emp_admissao').value = '';
+            document.getElementById('emp_nascimento').value = '';
+            
+            // Limpar dados bancários
+            document.getElementById('bank_nome').value = '';
+            document.getElementById('bank_agencia').value = '';
+            document.getElementById('bank_conta').value = '';
+            document.getElementById('bank_tipo').value = 'Corrente';
+            document.getElementById('bank_operacao').value = '';
+            document.getElementById('bank_dv').value = '';
+            
+            // Limpar dependente
+            document.getElementById('dep_nome').value = '';
+            document.getElementById('dep_idade').value = '';
+            document.getElementById('dep_parentesco').value = '';
+            
+            // Limpar valores financeiros
+            document.querySelectorAll('.prov, .desc').forEach(input => {
+                input.value = '0';
+            });
+        }
+
+        // Função para remover funcionário
+        function removerFuncionario(id) {
+            funcionarios = funcionarios.filter(f => f.id !== id);
+            atualizarLista();
+            alert('Funcionário removido!');
+        }
+
+        // Função para atualizar a lista na tela
+        function atualizarLista() {
+            const tbody = document.getElementById('employeeTableBody');
+            const emptyMessage = document.getElementById('emptyMessage');
+            const tableWrapper = document.getElementById('employeeTableWrapper');
+            const summaryCard = document.getElementById('summaryCard');
+            
+            if (funcionarios.length === 0) {
+                emptyMessage.style.display = 'block';
+                tableWrapper.style.display = 'none';
+                summaryCard.style.display = 'none';
+                return;
+            }
+            
+            emptyMessage.style.display = 'none';
+            tableWrapper.style.display = 'block';
+            summaryCard.style.display = 'block';
+            
+            tbody.innerHTML = '';
+            let totalBrutoGeral = 0;
+            let totalDescGeral = 0;
+            let totalLiquidoGeral = 0;
+            
+            funcionarios.forEach(func => {
+                totalBrutoGeral += func.bruto_total;
+                totalDescGeral += func.desc_total;
+                totalLiquidoGeral += func.liquido_total;
+                
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${func.nome}</td>
+                    <td>${func.matricula || '-'}</td>
+                    <td>R$ ${formatMoney(func.bruto_total)}</td>
+                    <td>R$ ${formatMoney(func.liquido_total)}</td>
+                    <td><button class="btn-delete" onclick="removerFuncionario(${func.id})">Excluir</button></td>
+                `;
+            });
+            
+            document.getElementById('totalFuncionarios').innerText = funcionarios.length;
+            document.getElementById('totalBrutoGeral').innerHTML = `R$ ${formatMoney(totalBrutoGeral)}`;
+            document.getElementById('totalDescGeral').innerHTML = `R$ ${formatMoney(totalDescGeral)}`;
+            document.getElementById('totalLiquidoGeral').innerHTML = `R$ ${formatMoney(totalLiquidoGeral)}`;
+        }
+
+        // Função para obter a data e hora atual formatada
+        function getDataHoraEmissao() {
+            const agora = new Date();
+            const dia = String(agora.getDate()).padStart(2, '0');
+            const mes = String(agora.getMonth() + 1).padStart(2, '0');
+            const ano = agora.getFullYear();
+            const horas = String(agora.getHours()).padStart(2, '0');
+            const minutos = String(agora.getMinutes()).padStart(2, '0');
+            const segundos = String(agora.getSeconds()).padStart(2, '0');
+            
+            return `${dia}/${mes}/${ano} às ${horas}:${minutos}:${segundos}`;
+        }
+
+        // Função para gerar o PDF (sem abrir automaticamente)
+        function gerarPDFBlob() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+            let yPosition = 20;
+            
+            const dataEmissao = getDataHoraEmissao();
+
+            // Cabeçalho do relatório
+            doc.setFontSize(18);
+            doc.setTextColor(30, 70, 110);
+            doc.text("PEGASUS - RELATÓRIO DE FOLHA DE PAGAMENTO", 105, yPosition, { align: "center" });
+            yPosition += 10;
+            
+            doc.setFontSize(10);
+            doc.setTextColor(80, 80, 100);
+            const empresaNome = funcionarios[0]?.empresa_nome || "NÃO INFORMADO";
+            const empresaCnpj = funcionarios[0]?.empresa_cnpj || "NÃO INFORMADO";
+            doc.text(`${empresaNome} | CNPJ: ${empresaCnpj}`, 105, yPosition, { align: "center" });
+            yPosition += 6;
+            doc.text(`Competência: ${funcionarios[0]?.mes_referencia || new Date().toLocaleString('pt-BR', { month: 'long', year: 'numeric' })}`, 105, yPosition, { align: "center" });
+            yPosition += 6;
+            
+            // Informações do responsável
+            const responsavel = funcionarios[0]?.responsavel || "NÃO INFORMADO";
+            const cargoResponsavel = funcionarios[0]?.cargo_responsavel || "NÃO INFORMADO";
+            doc.text(`Responsável: ${responsavel} - ${cargoResponsavel}`, 105, yPosition, { align: "center" });
+            yPosition += 6;
+            
+            // Data e hora de emissão
+            doc.text(`Emitido em: ${dataEmissao}`, 105, yPosition, { align: "center" });
+            yPosition += 6;
+            
+            doc.line(15, yPosition, 195, yPosition);
+            yPosition += 10;
+
+            // Para cada funcionário, gerar uma seção
+            for (let i = 0; i < funcionarios.length; i++) {
+                const func = funcionarios[i];
+                
+                if (yPosition > 250) {
+                    doc.addPage();
+                    yPosition = 20;
+                }
+                
+                // Dados do funcionário
+                doc.setFontSize(12);
+                doc.setTextColor(30, 70, 110);
+                doc.setFont("helvetica", "bold");
+                doc.text(`FUNCIONÁRIO ${i + 1}: ${func.nome}`, 15, yPosition);
+                yPosition += 7;
+                
+                doc.setFontSize(9);
+                doc.setTextColor(80, 80, 100);
+                doc.setFont("helvetica", "normal");
+                doc.text(`Matrícula: ${func.matricula || '-'} | CPF: ${func.cpf || '-'} | Cargo: ${func.cargo || '-'}`, 15, yPosition);
+                yPosition += 5;
+                doc.text(`Setor: ${func.setor || '-'} | Admissão: ${func.admissao || '-'} | Nascimento: ${func.nascimento || '-'}`, 15, yPosition);
+                yPosition += 5;
+                
+                // Dados bancários
+                let dadosBanco = `Banco: ${func.banco || '-'} | Ag: ${func.agencia || '-'} | Conta: ${func.conta || '-'}`;
+                if (func.tipo_conta) dadosBanco += ` | Tipo: ${func.tipo_conta}`;
+                if (func.operacao) dadosBanco += ` | Op: ${func.operacao}`;
+                if (func.dv) dadosBanco += ` | DV: ${func.dv}`;
+                doc.text(dadosBanco, 15, yPosition);
+                yPosition += 5;
+                
+                // Dados do dependente
+                if (func.dep_nome) {
+                    doc.text(`Dependente: ${func.dep_nome} (${func.dep_parentesco || 'sem parentesco'}) - Idade: ${func.dep_idade || '-'} anos`, 15, yPosition);
+                    yPosition += 5;
+                }
+                
+                yPosition += 3;
+                
+                // Tabela de proventos e descontos
+                const dadosFinanceiros = [];
+                
+                const proventosList = [
+                    { label: "Salário Base", value: func.salario_base },
+                    { label: "Salário Horista", value: func.salario_horista },
+                    { label: "Hora Extra", value: func.hora_extra },
+                    { label: "DSR Hora Extra", value: func.dsr_he },
+                    { label: "Insalubridade", value: func.insalubridade },
+                    { label: "Periculosidade", value: func.periculosidade },
+                    { label: "Adicional Noturno", value: func.adicional_noturno },
+                    { label: "Produtividade", value: func.produtividade },
+                    { label: "Comissão", value: func.comissao },
+                    { label: "DSR Horista", value: func.dsr_horista },
+                    { label: "Salário Família", value: func.salario_familia }
+                ];
+                
+                const descontosList = [
+                    { label: "INSS", value: func.inss },
+                    { label: "IRRF", value: func.irrf },
+                    { label: "Faltas/Atrasos", value: func.faltas },
+                    { label: "Pensão Alimentícia", value: func.pensao },
+                    { label: "Vale Transporte", value: func.vale_transporte },
+                    { label: "Contribuição Sindical", value: func.contribuicao_sindical }
+                ];
+                
+                proventosList.forEach(item => {
+                    const val = parseFloat(item.value);
+                    if (val > 0) {
+                        dadosFinanceiros.push([item.label, `R$ ${val.toFixed(2)}`, "PROVENTO"]);
+                    }
+                });
+                
+                descontosList.forEach(item => {
+                    const val = parseFloat(item.value);
+                    if (val > 0) {
+                        dadosFinanceiros.push([item.label, `R$ ${val.toFixed(2)}`, "DESCONTO"]);
+                    }
+                });
+                
+                if (dadosFinanceiros.length === 0) {
+                    dadosFinanceiros.push(["Nenhum lançamento", "R$ 0,00", "---"]);
+                }
+                
+                doc.autoTable({
+                    startY: yPosition,
+                    head: [["DESCRIÇÃO", "VALOR (R$)", "TIPO"]],
+                    body: dadosFinanceiros,
+                    theme: "striped",
+                    headStyles: { fillColor: [41, 128, 185], textColor: 255, fontStyle: "bold" },
+                    columnStyles: { 0: { cellWidth: 85 }, 1: { cellWidth: 45, halign: "right" }, 2: { cellWidth: 35, halign: "center" } },
+                    margin: { left: 15, right: 15 }
+                });
+                
+                yPosition = doc.lastAutoTable.finalY + 5;
+                
+                // Totais do funcionário
+                doc.setFontSize(10);
+                doc.setTextColor(0, 0, 0);
+                doc.text(`Bruto: R$ ${formatMoney(func.bruto_total)} | Descontos: R$ ${formatMoney(func.desc_total)} | Líquido: R$ ${formatMoney(func.liquido_total)}`, 15, yPosition);
+                yPosition += 8;
+                
+                doc.line(15, yPosition, 195, yPosition);
+                yPosition += 10;
+            }
+            
+            // Resumo geral da folha
+            if (yPosition > 250) {
+                doc.addPage();
+                yPosition = 20;
+            }
+            
+            let totalBrutoGeral = 0, totalDescGeral = 0, totalLiquidoGeral = 0;
+            funcionarios.forEach(func => {
+                totalBrutoGeral += func.bruto_total;
+                totalDescGeral += func.desc_total;
+                totalLiquidoGeral += func.liquido_total;
+            });
+            
+            doc.setFontSize(14);
+            doc.setTextColor(30, 70, 110);
+            doc.setFont("helvetica", "bold");
+            doc.text("RESUMO GERAL DA FOLHA DE PAGAMENTO", 105, yPosition, { align: "center" });
+            yPosition += 10;
+            
+            doc.setFontSize(11);
+            doc.setTextColor(0, 0, 0);
+            doc.setFont("helvetica", "normal");
+            doc.text(`Total de Funcionários: ${funcionarios.length}`, 50, yPosition);
+            doc.text(`Total de Salários Brutos: R$ ${formatMoney(totalBrutoGeral)}`, 50, yPosition + 8);
+            doc.text(`Total de Descontos: R$ ${formatMoney(totalDescGeral)}`, 50, yPosition + 16);
+            doc.setFont("helvetica", "bold");
+            doc.setTextColor(21, 67, 96);
+            doc.text(`TOTAL LÍQUIDO DA FOLHA: R$ ${formatMoney(totalLiquidoGeral)}`, 50, yPosition + 26);
+            
+            // Rodapé com data e hora
+            const pageCount = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                doc.setFontSize(7);
+                doc.setTextColor(150, 150, 170);
+                doc.text(`Documento gerado por Pegasus · Página ${i} de ${pageCount} · ${dataEmissao}`, 105, 287, { align: "center" });
+            }
+            
+            return doc.output('blob');
+        }
+
+        // Função para abrir o PDF em nova guia
+        function abrirPDFNovaGuia() {
+            if (pdfBlob) {
+                const url = URL.createObjectURL(pdfBlob);
+                window.open(url, '_blank');
+                setTimeout(() => URL.revokeObjectURL(url), 100);
+                fecharModal();
+            }
+        }
+
+        // Função para baixar o PDF
+        function baixarPDF() {
+            if (pdfBlob) {
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(pdfBlob);
+                link.href = url;
+                link.download = `folha_pagamento_${new Date().toLocaleDateString('pt-BR').replace(/\//g, '_')}.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(() => URL.revokeObjectURL(url), 100);
+                fecharModal();
+            }
+        }
+
+        // Função para fechar o modal
+        function fecharModal() {
+            document.getElementById('pdfModal').style.display = 'none';
+        }
+
+        // Função principal para gerar a folha
+        function gerarFolhaCompleta() {
+            if (funcionarios.length === 0) {
+                alert('Nenhum funcionário cadastrado! Adicione funcionários antes de gerar a folha.');
+                return;
+            }
+
+            // Gerar o PDF blob
+            pdfBlob = gerarPDFBlob();
+            
+            // Mostrar o modal com opções
+            document.getElementById('pdfModal').style.display = 'flex';
+        }
+
+        // Fechar modal ao clicar fora
+        window.onclick = function(event) {
+            const modal = document.getElementById('pdfModal');
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
